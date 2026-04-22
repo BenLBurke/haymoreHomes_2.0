@@ -1,0 +1,38 @@
+{
+    "NAME": "geography_name",
+
+    "DP03_0062E": "median_household_income",
+
+    "DP03_0052PE": "hh_income_lt_10k_pct",
+    "DP03_0053PE": "hh_income_10k_14_999_pct",
+    "DP03_0054PE": "hh_income_15k_24_999_pct",
+    "DP03_0055PE": "hh_income_25k_34_999_pct",
+    "DP03_0056PE": "hh_income_35k_49_999_pct",
+    "DP03_0057PE": "hh_income_50k_74_999_pct",
+    "DP03_0058PE": "hh_income_75k_99_999_pct",
+    "DP03_0059PE": "hh_income_100k_149_999_pct",
+    "DP03_0060PE": "hh_income_150k_199_999_pct",
+    "DP03_0061PE": "hh_income_200k_plus_pct",
+
+    "DP02_0016E": "avg_household_size",
+
+    "DP05_0005PE": "age_under_5_pct",
+    "DP05_0006PE": "age_5_9_pct",
+    "DP05_0007PE": "age_10_14_pct",
+    "DP05_0008PE": "age_15_19_pct",
+    "DP05_0009PE": "age_20_24_pct",
+    "DP05_0010PE": "age_25_34_pct",
+    "DP05_0011PE": "age_35_44_pct",
+    "DP05_0012PE": "age_45_54_pct",
+    "DP05_0013PE": "age_55_59_pct",
+    "DP05_0014PE": "age_60_64_pct",
+    "DP05_0015PE": "age_65_74_pct",
+    "DP05_0016PE": "age_75_84_pct",
+    "DP05_0017PE": "age_85_plus_pct",
+
+    "DP03_0025E": "mean_commute_minutes",
+    "DP03_0024PE": "work_from_home_pct",
+
+    "DP04_0046PE": "owner_occupied_pct",
+    "DP04_0047PE": "renter_occupied_pct"
+}
