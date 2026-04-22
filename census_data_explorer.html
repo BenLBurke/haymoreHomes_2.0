@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Census County Trends (NC + SC)</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f7f8;
+      --panel: #ffffff;
+      --ink: #142029;
+      --muted: #50606a;
+      --accent: #0f7a6b;
+      --line: #d7e1e5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(170deg, #eef5f7 0%, #f8fbfc 45%, #edf2f4 100%);
+      color: var(--ink);
+    }
+
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.75rem;
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      margin: 0 0 22px;
+      color: var(--muted);
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 10px 24px rgba(20, 32, 41, 0.06);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .row {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: start;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select,
+    button {
+      font: inherit;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      border: 1px solid #bfccd2;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    select[multiple] {
+      min-height: 220px;
+      padding: 6px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+      font-weight: 700;
+    }
+
+    button.secondary {
+      background: #667681;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #edf4f6;
+      border: 1px solid #d4e0e5;
+      color: #1b2b36;
+    }
+
+    .charts {
+      margin-top: 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .chart-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 8px 18px rgba(20, 32, 41, 0.05);
+    }
+
+    .foot {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 900px) {
+      .row { grid-template-columns: 1fr; }
+      .span-3, .span-4, .span-5, .span-6, .span-8, .span-12 { grid-column: auto; }
+      select[multiple] { min-height: 180px; }
+    }
+
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Census County Trends (NC + SC)</h1>
+    <p class="subtitle">Filter by year range, county, and metric. Data source: ACS 5-Year Profile via <code>https://api.census.gov/data</code>.</p>
+
+    <section class="panel controls">
+      <div class="row">
+        <div class="field span-3">
+          <label for="startYear">Start Year</label>
+          <input id="startYear" type="number" min="2009" step="1" value="2014" />
+        </div>
+        <div class="field span-3">
+          <label for="endYear">End Year</label>
+          <input id="endYear" type="number" min="2009" step="1" value="2024" />
+        </div>
+        <div class="field span-6">
+          <label for="apiKey">Census API Key (Optional)</label>
+          <input id="apiKey" type="text" placeholder="Paste key if you have one" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field span-6">
+          <label for="countySelect">Counties (NC + SC, multi-select)</label>
+          <select id="countySelect" multiple></select>
+          <div class="button-row">
+            <button type="button" class="secondary" id="selectAllCounties">Select All Counties</button>
+            <button type="button" class="secondary" id="clearCounties">Clear Counties</button>
+          </div>
+        </div>
+
+        <div class="field span-6">
+          <label for="metricSelect">Metrics (multi-select)</label>
+          <select id="metricSelect" multiple></select>
+          <div class="button-row">
+            <button type="button" class="secondary" id="selectDefaultMetrics">Reset Default Metrics</button>
+            <button type="button" id="runQuery">Render Line Charts</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="status" class="status">Loading counties...</div>
+      <div class="foot">Tip: hold <code>Ctrl</code> (Windows) or <code>Cmd</code> (Mac) to multi-select items in the lists.</div>
+    </section>
+
+    <section id="charts" class="charts"></section>
+  </div>
+
+  <script>
+    const CENSUS_LABELS = {
+      "NAME": "geography_name",
+      "DP03_0062E": "median_household_income",
+      "DP03_0052PE": "hh_income_lt_10k_pct",
+      "DP03_0053PE": "hh_income_10k_14_999_pct",
+      "DP03_0054PE": "hh_income_15k_24_999_pct",
+      "DP03_0055PE": "hh_income_25k_34_999_pct",
+      "DP03_0056PE": "hh_income_35k_49_999_pct",
+      "DP03_0057PE": "hh_income_50k_74_999_pct",
+      "DP03_0058PE": "hh_income_75k_99_999_pct",
+      "DP03_0059PE": "hh_income_100k_149_999_pct",
+      "DP03_0060PE": "hh_income_150k_199_999_pct",
+      "DP03_0061PE": "hh_income_200k_plus_pct",
+      "DP02_0016E": "avg_household_size",
+      "DP05_0005PE": "age_under_5_pct",
+      "DP05_0006PE": "age_5_9_pct",
+      "DP05_0007PE": "age_10_14_pct",
+      "DP05_0008PE": "age_15_19_pct",
+      "DP05_0009PE": "age_20_24_pct",
+      "DP05_0010PE": "age_25_34_pct",
+      "DP05_0011PE": "age_35_44_pct",
+      "DP05_0012PE": "age_45_54_pct",
+      "DP05_0013PE": "age_55_59_pct",
+      "DP05_0014PE": "age_60_64_pct",
+      "DP05_0015PE": "age_65_74_pct",
+      "DP05_0016PE": "age_75_84_pct",
+      "DP05_0017PE": "age_85_plus_pct",
+      "DP03_0025E": "mean_commute_minutes",
+      "DP03_0024PE": "work_from_home_pct",
+      "DP04_0046PE": "owner_occupied_pct",
+      "DP04_0047PE": "renter_occupied_pct"
+    };
+
+    const STATE_FIPS = {
+      "NC": "37",
+      "SC": "45"
+    };
+
+    const DEFAULT_METRICS = [
+      "DP03_0062E",
+      "DP02_0016E",
+      "DP03_0025E",
+      "DP03_0024PE",
+      "DP04_0046PE",
+      "DP04_0047PE"
+    ];
+
+    const countySelect = document.getElementById("countySelect");
+    const metricSelect = document.getElementById("metricSelect");
+    const startYearInput = document.getElementById("startYear");
+    const endYearInput = document.getElementById("endYear");
+    const apiKeyInput = document.getElementById("apiKey");
+    const statusEl = document.getElementById("status");
+    const chartsEl = document.getElementById("charts");
+
+    function setStatus(message) {
+      statusEl.textContent = message;
+    }
+
+    function prettyMetricName(code) {
+      const alias = CENSUS_LABELS[code] || code;
+      return alias
+        .replaceAll("_pct", " percent")
+        .replaceAll("_", " ")
+        .replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function toNumber(value) {
+      if (value === null || value === undefined || value === "" || value === "null") {
+        return null;
+      }
+      const n = Number(value);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function selectedValues(selectEl) {
+      return Array.from(selectEl.selectedOptions).map(o => o.value);
+    }
+
+    function createApiUrl(year, variables, stateFips, apiKey) {
+      const base = `https://api.census.gov/data/${year}/acs/acs5/profile`;
+      const params = new URLSearchParams({
+        get: variables.join(","),
+        for: "county:*",
+        in: `state:${stateFips}`
+      });
+      if (apiKey) {
+        params.set("key", apiKey.trim());
+      }
+      return `${base}?${params.toString()}`;
+    }
+
+    async function fetchCensusTable(year, variables, stateFips, apiKey) {
+      const url = createApiUrl(year, variables, stateFips, apiKey);
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const payload = await response.json();
+      const [header, ...rows] = payload;
+      return rows.map(row => {
+        const obj = {};
+        header.forEach((col, idx) => {
+          obj[col] = row[idx];
+        });
+        return obj;
+      });
+    }
+
+    function clearCharts() {
+      chartsEl.innerHTML = "";
+    }
+
+    async function loadCountyOptions() {
+      const apiKey = apiKeyInput.value.trim();
+      const probeYears = [2024, 2023, 2022, 2021, 2020];
+      let counties = [];
+      let usedYear = null;
+
+      for (const year of probeYears) {
+        try {
+          setStatus(`Loading county list from ${year} ACS profile...`);
+          const variables = ["NAME"];
+          const [ncRows, scRows] = await Promise.all([
+            fetchCensusTable(year, variables, STATE_FIPS.NC, apiKey),
+            fetchCensusTable(year, variables, STATE_FIPS.SC, apiKey)
+          ]);
+
+          counties = [
+            ...ncRows.map(r => ({
+              id: `${r.state}${r.county}`,
+              stateAbbr: "NC",
+              name: r.NAME.replace(", North Carolina", "")
+            })),
+            ...scRows.map(r => ({
+              id: `${r.state}${r.county}`,
+              stateAbbr: "SC",
+              name: r.NAME.replace(", South Carolina", "")
+            }))
+          ];
+
+          usedYear = year;
+          break;
+        } catch (err) {
+          // Continue trying earlier years.
+        }
+      }
+
+      if (!counties.length) {
+        setStatus("Unable to load county list from Census API. Check network/API key and try again.");
+        return;
+      }
+
+      counties.sort((a, b) => {
+        const byName = a.name.localeCompare(b.name);
+        if (byName !== 0) return byName;
+        return a.stateAbbr.localeCompare(b.stateAbbr);
+      });
+
+      countySelect.innerHTML = "";
+      for (const c of counties) {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = `${c.name} (${c.stateAbbr})`;
+        countySelect.appendChild(opt);
+      }
+
+      setStatus(`Loaded ${counties.length} counties from ${usedYear} ACS profile. Choose filters and render charts.`);
+    }
+
+    function loadMetricOptions() {
+      const entries = Object.entries(CENSUS_LABELS).filter(([code]) => code !== "NAME");
+      entries.sort((a, b) => a[1].localeCompare(b[1]));
+
+      metricSelect.innerHTML = "";
+      entries.forEach(([code]) => {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = `${prettyMetricName(code)} (${code})`;
+        if (DEFAULT_METRICS.includes(code)) {
+          opt.selected = true;
+        }
+        metricSelect.appendChild(opt);
+      });
+    }
+
+    function getYearRange() {
+      const rawStart = Number(startYearInput.value);
+      const rawEnd = Number(endYearInput.value);
+      if (!Number.isInteger(rawStart) || !Number.isInteger(rawEnd)) {
+        throw new Error("Start and end year must be whole numbers.");
+      }
+      if (rawStart < 2009 || rawEnd < 2009) {
+        throw new Error("ACS profile years must be 2009 or later.");
+      }
+      if (rawStart > rawEnd) {
+        throw new Error("Start year cannot be after end year.");
+      }
+      const years = [];
+      for (let y = rawStart; y <= rawEnd; y += 1) {
+        years.push(y);
+      }
+      return years;
+    }
+
+    async function fetchYearCountyData(year, metricCodes, apiKey) {
+      const variables = ["NAME", ...metricCodes];
+      const [ncRows, scRows] = await Promise.all([
+        fetchCensusTable(year, variables, STATE_FIPS.NC, apiKey),
+        fetchCensusTable(year, variables, STATE_FIPS.SC, apiKey)
+      ]);
+      return [...ncRows, ...scRows];
+    }
+
+    function buildCountyNameMapFromOptions() {
+      const map = {};
+      Array.from(countySelect.options).forEach(opt => {
+        map[opt.value] = opt.textContent;
+      });
+      return map;
+    }
+
+    function renderCharts(years, selectedCountyIds, metricCodes, dataByYear, countyNames) {
+      clearCharts();
+
+      metricCodes.forEach(metricCode => {
+        const card = document.createElement("div");
+        card.className = "chart-card";
+
+        const plotDiv = document.createElement("div");
+        plotDiv.style.width = "100%";
+        plotDiv.style.height = "360px";
+        card.appendChild(plotDiv);
+        chartsEl.appendChild(card);
+
+        const traces = selectedCountyIds.map(countyId => {
+          const x = [];
+          const y = [];
+
+          years.forEach(year => {
+            const yearData = dataByYear[year];
+            if (!yearData) return;
+
+            const record = yearData[countyId];
+            if (!record) return;
+
+            x.push(year);
+            y.push(toNumber(record[metricCode]));
+          });
+
+          return {
+            type: "scatter",
+            mode: "lines+markers",
+            name: countyNames[countyId] || countyId,
+            x,
+            y,
+            connectgaps: false,
+            hovertemplate: `%{x}: %{y}<extra>${countyNames[countyId] || countyId}</extra>`
+          };
+        });
+
+        const visibleTraces = traces.filter(t => t.x.length > 0);
+
+        Plotly.newPlot(plotDiv, visibleTraces, {
+          title: prettyMetricName(metricCode),
+          xaxis: {
+            title: "Year",
+            dtick: 1
+          },
+          yaxis: {
+            title: prettyMetricName(metricCode)
+          },
+          legend: {
+            orientation: "h",
+            y: -0.2
+          },
+          margin: {
+            l: 60,
+            r: 20,
+            t: 52,
+            b: 80
+          }
+        }, {
+          responsive: true,
+          displaylogo: false
+        });
+      });
+    }
+
+    async function runQuery() {
+      try {
+        clearCharts();
+        const years = getYearRange();
+        const metricCodes = selectedValues(metricSelect);
+        const selectedCountyIds = selectedValues(countySelect);
+        const apiKey = apiKeyInput.value.trim();
+
+        if (!metricCodes.length) {
+          throw new Error("Select at least one metric.");
+        }
+        if (!selectedCountyIds.length) {
+          throw new Error("Select at least one county.");
+        }
+
+        const countyNames = buildCountyNameMapFromOptions();
+        const dataByYear = {};
+        const availableYears = [];
+        const failedYears = [];
+
+        for (const year of years) {
+          setStatus(`Fetching ${year} data...`);
+          try {
+            const rows = await fetchYearCountyData(year, metricCodes, apiKey);
+            const yearMap = {};
+            rows.forEach(row => {
+              const id = `${row.state}${row.county}`;
+              yearMap[id] = row;
+            });
+            dataByYear[year] = yearMap;
+            availableYears.push(year);
+          } catch (err) {
+            failedYears.push(year);
+          }
+        }
+
+        if (!availableYears.length) {
+          throw new Error("No years returned data for the selected filters.");
+        }
+
+        renderCharts(availableYears, selectedCountyIds, metricCodes, dataByYear, countyNames);
+
+        if (failedYears.length) {
+          setStatus(`Rendered ${metricCodes.length} chart(s). Data loaded for years: ${availableYears.join(", ")}. Missing/unavailable years: ${failedYears.join(", ")}.`);
+        } else {
+          setStatus(`Rendered ${metricCodes.length} chart(s) using years ${availableYears[0]}-${availableYears[availableYears.length - 1]}.`);
+        }
+      } catch (err) {
+        setStatus(err.message || "Unexpected error.");
+      }
+    }
+
+    document.getElementById("runQuery").addEventListener("click", runQuery);
+
+    document.getElementById("selectAllCounties").addEventListener("click", () => {
+      Array.from(countySelect.options).forEach(opt => {
+        opt.selected = true;
+      });
+    });
+
+    document.getElementById("clearCounties").addEventListener("click", () => {
+      Array.from(countySelect.options).forEach(opt => {
+        opt.selected = false;
+      });
+    });
+
+    document.getElementById("selectDefaultMetrics").addEventListener("click", () => {
+      Array.from(metricSelect.options).forEach(opt => {
+        opt.selected = DEFAULT_METRICS.includes(opt.value);
+      });
+    });
+
+    apiKeyInput.addEventListener("change", () => {
+      loadCountyOptions();
+    });
+
+    loadMetricOptions();
+    loadCountyOptions();
+  </script>
+</body>
+</html>
