@@ -4,49 +4,77 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Census County Trends (NC + SC)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     :root {
-      --bg: #f3f7f8;
+      --paper: #f5f9ff;
       --panel: #ffffff;
-      --ink: #142029;
-      --muted: #50606a;
-      --accent: #0f7a6b;
-      --line: #d7e1e5;
+      --ink: #10233d;
+      --muted: #4f6480;
+      --accent: #1d63c6;
+      --accent-strong: #164f9f;
+      --line: #c9d9ef;
+      --blueprint-line: rgba(29, 99, 198, 0.11);
+      --blueprint-line-strong: rgba(29, 99, 198, 0.18);
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(170deg, #eef5f7 0%, #f8fbfc 45%, #edf2f4 100%);
+      font-family: "Manrope", "Segoe UI", sans-serif;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(var(--blueprint-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--blueprint-line) 1px, transparent 1px),
+        linear-gradient(var(--blueprint-line-strong) 1px, transparent 1px),
+        linear-gradient(90deg, var(--blueprint-line-strong) 1px, transparent 1px);
+      background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
       color: var(--ink);
     }
 
     .wrap {
-      max-width: 1280px;
+      max-width: 1240px;
       margin: 0 auto;
-      padding: 24px;
+      padding: 28px 20px 36px;
     }
 
     h1 {
-      margin: 0 0 8px;
-      font-size: 1.75rem;
+      margin: 0 0 6px;
+      font-size: clamp(1.4rem, 1rem + 1.5vw, 2rem);
       letter-spacing: 0.02em;
+      font-weight: 800;
+      line-height: 1.15;
     }
 
     .subtitle {
-      margin: 0 0 22px;
+      margin: 0 0 20px;
       color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 860px;
     }
 
     .panel {
       background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 10px 24px rgba(20, 32, 41, 0.06);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(16, 35, 61, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #2b72d8, #6ea8ff 60%, #2b72d8);
     }
 
     .controls {
@@ -69,9 +97,11 @@
     }
 
     .field label {
-      font-size: 0.88rem;
+      font-size: 0.8rem;
       color: var(--muted);
-      font-weight: 600;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
     }
 
     input[type="number"],
@@ -84,30 +114,49 @@
     input[type="number"],
     input[type="text"],
     select {
-      border: 1px solid #bfccd2;
-      border-radius: 8px;
-      padding: 8px 10px;
+      border: 1px solid #b6cae8;
+      border-radius: 10px;
+      padding: 9px 11px;
       background: #fff;
       color: var(--ink);
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    select:focus {
+      outline: none;
+      border-color: #5890e3;
+      box-shadow: 0 0 0 3px rgba(88, 144, 227, 0.18);
     }
 
     select[multiple] {
-      min-height: 220px;
+      min-height: 230px;
       padding: 6px;
+      background: linear-gradient(180deg, #fbfdff 0%, #f2f7ff 100%);
     }
 
     button {
       border: 0;
-      border-radius: 8px;
-      padding: 10px 14px;
+      border-radius: 10px;
+      padding: 9px 13px;
       cursor: pointer;
       color: #fff;
-      background: var(--accent);
+      background: linear-gradient(180deg, #2f76db 0%, var(--accent-strong) 100%);
       font-weight: 700;
+      letter-spacing: 0.01em;
+      transition: transform 100ms ease, filter 120ms ease;
+    }
+
+    button:hover {
+      filter: brightness(1.03);
+      transform: translateY(-1px);
     }
 
     button.secondary {
-      background: #667681;
+      color: #1f4270;
+      border: 1px solid #a4bee3;
+      background: #e9f1ff;
     }
 
     .button-row {
@@ -116,14 +165,27 @@
       flex-wrap: wrap;
     }
 
+    .field-controls {
+      display: grid;
+      gap: 8px;
+      min-height: 86px;
+      align-content: start;
+    }
+
+    .action-row {
+      margin-top: 6px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
     .status {
       margin-top: 12px;
       padding: 10px 12px;
       border-radius: 8px;
-      font-size: 0.92rem;
-      background: #edf4f6;
-      border: 1px solid #d4e0e5;
-      color: #1b2b36;
+      font-size: 0.9rem;
+      background: #eef4ff;
+      border: 1px solid #cadbfb;
+      color: #1a3d68;
     }
 
     .charts {
@@ -135,21 +197,32 @@
     .chart-card {
       background: #fff;
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 10px;
-      box-shadow: 0 8px 18px rgba(20, 32, 41, 0.05);
+      box-shadow: 0 8px 18px rgba(16, 35, 61, 0.08);
     }
 
     .foot {
       margin-top: 14px;
       color: var(--muted);
-      font-size: 0.85rem;
+      font-size: 0.83rem;
+    }
+
+    code {
+      font-family: "IBM Plex Mono", monospace;
+      background: #edf4ff;
+      color: #173f73;
+      border: 1px solid #c8dbfa;
+      border-radius: 6px;
+      padding: 0 4px;
     }
 
     @media (max-width: 900px) {
       .row { grid-template-columns: 1fr; }
       .span-3, .span-4, .span-5, .span-6, .span-8, .span-12 { grid-column: auto; }
       select[multiple] { min-height: 180px; }
+      .action-row { justify-content: stretch; }
+      .action-row button { width: 100%; }
     }
 
     .span-3 { grid-column: span 3; }
@@ -184,21 +257,37 @@
       <div class="row">
         <div class="field span-6">
           <label for="countySelect">Counties (NC + SC, multi-select)</label>
-          <select id="countySelect" multiple></select>
-          <div class="button-row">
-            <button type="button" class="secondary" id="selectAllCounties">Select All Counties</button>
-            <button type="button" class="secondary" id="clearCounties">Clear Counties</button>
+          <div class="field-controls">
+            <div class="button-row">
+              <button type="button" class="secondary" id="selectAllCounties">Select All Counties</button>
+              <button type="button" class="secondary" id="clearCounties">Clear Counties</button>
+            </div>
           </div>
+          <select id="countySelect" multiple></select>
         </div>
 
         <div class="field span-6">
           <label for="metricSelect">Metrics (multi-select)</label>
-          <select id="metricSelect" multiple></select>
-          <div class="button-row">
-            <button type="button" class="secondary" id="selectDefaultMetrics">Reset Default Metrics</button>
-            <button type="button" id="runQuery">Render Line Charts</button>
+          <div class="field-controls">
+            <div class="button-row" id="metricBundleButtons">
+              <button type="button" class="secondary" data-bundle="core">Core</button>
+              <button type="button" class="secondary" data-bundle="income">Income</button>
+              <button type="button" class="secondary" data-bundle="age">Age</button>
+              <button type="button" class="secondary" data-bundle="commute">Commute</button>
+              <button type="button" class="secondary" data-bundle="housing">Housing</button>
+              <button type="button" class="secondary" data-bundle="all">All</button>
+            </div>
+            <div class="button-row">
+              <button type="button" class="secondary" id="selectDefaultMetrics">Reset Default Metrics</button>
+              <button type="button" class="secondary" id="selectAllMetrics">Select All Metrics</button>
+            </div>
           </div>
+          <select id="metricSelect" multiple></select>
         </div>
+      </div>
+
+      <div class="action-row">
+        <button type="button" id="runQuery">Create Graphs</button>
       </div>
 
       <div id="status" class="status">Loading counties...</div>
@@ -247,6 +336,38 @@
       "SC": "45"
     };
 
+    const METRIC_DISPLAY_LABELS = {
+      "DP03_0062E": "Median Household Income ($)",
+      "DP03_0052PE": "Households: Income < $10k (%)",
+      "DP03_0053PE": "Households: Income $10k-$14,999 (%)",
+      "DP03_0054PE": "Households: Income $15k-$24,999 (%)",
+      "DP03_0055PE": "Households: Income $25k-$34,999 (%)",
+      "DP03_0056PE": "Households: Income $35k-$49,999 (%)",
+      "DP03_0057PE": "Households: Income $50k-$74,999 (%)",
+      "DP03_0058PE": "Households: Income $75k-$99,999 (%)",
+      "DP03_0059PE": "Households: Income $100k-$149,999 (%)",
+      "DP03_0060PE": "Households: Income $150k-$199,999 (%)",
+      "DP03_0061PE": "Households: Income $200k+ (%)",
+      "DP02_0016E": "Average Household Size",
+      "DP05_0005PE": "Age Under 5 (%)",
+      "DP05_0006PE": "Age 5-9 (%)",
+      "DP05_0007PE": "Age 10-14 (%)",
+      "DP05_0008PE": "Age 15-19 (%)",
+      "DP05_0009PE": "Age 20-24 (%)",
+      "DP05_0010PE": "Age 25-34 (%)",
+      "DP05_0011PE": "Age 35-44 (%)",
+      "DP05_0012PE": "Age 45-54 (%)",
+      "DP05_0013PE": "Age 55-59 (%)",
+      "DP05_0014PE": "Age 60-64 (%)",
+      "DP05_0015PE": "Age 65-74 (%)",
+      "DP05_0016PE": "Age 75-84 (%)",
+      "DP05_0017PE": "Age 85+ (%)",
+      "DP03_0025E": "Mean Commute Time (Minutes)",
+      "DP03_0024PE": "Work From Home (%)",
+      "DP04_0046PE": "Owner-Occupied Housing Units (%)",
+      "DP04_0047PE": "Renter-Occupied Housing Units (%)"
+    };
+
     const DEFAULT_METRICS = [
       "DP03_0062E",
       "DP02_0016E",
@@ -255,6 +376,66 @@
       "DP04_0046PE",
       "DP04_0047PE"
     ];
+
+    const METRIC_BUNDLES = {
+      core: {
+        label: "Core",
+        metrics: DEFAULT_METRICS
+      },
+      income: {
+        label: "Income",
+        metrics: [
+          "DP03_0062E",
+          "DP03_0052PE",
+          "DP03_0053PE",
+          "DP03_0054PE",
+          "DP03_0055PE",
+          "DP03_0056PE",
+          "DP03_0057PE",
+          "DP03_0058PE",
+          "DP03_0059PE",
+          "DP03_0060PE",
+          "DP03_0061PE"
+        ]
+      },
+      age: {
+        label: "Age",
+        metrics: [
+          "DP05_0005PE",
+          "DP05_0006PE",
+          "DP05_0007PE",
+          "DP05_0008PE",
+          "DP05_0009PE",
+          "DP05_0010PE",
+          "DP05_0011PE",
+          "DP05_0012PE",
+          "DP05_0013PE",
+          "DP05_0014PE",
+          "DP05_0015PE",
+          "DP05_0016PE",
+          "DP05_0017PE"
+        ]
+      },
+      commute: {
+        label: "Commute",
+        metrics: [
+          "DP03_0025E",
+          "DP03_0024PE"
+        ]
+      },
+      housing: {
+        label: "Housing",
+        metrics: [
+          "DP02_0016E",
+          "DP04_0046PE",
+          "DP04_0047PE"
+        ]
+      },
+      all: {
+        label: "All",
+        metrics: Object.keys(CENSUS_LABELS).filter(code => code !== "NAME")
+      }
+    };
 
     const countySelect = document.getElementById("countySelect");
     const metricSelect = document.getElementById("metricSelect");
@@ -269,6 +450,9 @@
     }
 
     function prettyMetricName(code) {
+      if (METRIC_DISPLAY_LABELS[code]) {
+        return METRIC_DISPLAY_LABELS[code];
+      }
       const alias = CENSUS_LABELS[code] || code;
       return alias
         .replaceAll("_pct", " percent")
@@ -381,7 +565,7 @@
 
     function loadMetricOptions() {
       const entries = Object.entries(CENSUS_LABELS).filter(([code]) => code !== "NAME");
-      entries.sort((a, b) => a[1].localeCompare(b[1]));
+      entries.sort((a, b) => prettyMetricName(a[0]).localeCompare(prettyMetricName(b[0])));
 
       metricSelect.innerHTML = "";
       entries.forEach(([code]) => {
@@ -393,6 +577,20 @@
         }
         metricSelect.appendChild(opt);
       });
+    }
+
+    function applyMetricSelection(metricCodes) {
+      const selected = new Set(metricCodes);
+      Array.from(metricSelect.options).forEach(opt => {
+        opt.selected = selected.has(opt.value);
+      });
+    }
+
+    function applyMetricBundle(bundleKey) {
+      const bundle = METRIC_BUNDLES[bundleKey];
+      if (!bundle) return;
+      applyMetricSelection(bundle.metrics);
+      setStatus(`Applied metric bundle: ${bundle.label} (${bundle.metrics.length} metrics selected).`);
     }
 
     function getYearRange() {
@@ -565,8 +763,17 @@
     });
 
     document.getElementById("selectDefaultMetrics").addEventListener("click", () => {
-      Array.from(metricSelect.options).forEach(opt => {
-        opt.selected = DEFAULT_METRICS.includes(opt.value);
+      applyMetricSelection(DEFAULT_METRICS);
+      setStatus("Reset to default metrics.");
+    });
+
+    document.getElementById("selectAllMetrics").addEventListener("click", () => {
+      applyMetricBundle("all");
+    });
+
+    Array.from(document.querySelectorAll("#metricBundleButtons button[data-bundle]")).forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyMetricBundle(btn.dataset.bundle);
       });
     });
 
